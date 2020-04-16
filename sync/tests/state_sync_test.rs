@@ -1,7 +1,8 @@
 mod gen_network;
 
+use actix::Actor;
 use actix_rt::System;
-use bus::BusActor;
+use bus::{Broadcast, BusActor};
 use chain::{ChainActor, ChainActorRef};
 use config::{get_available_port, NodeConfig};
 use consensus::dummy::DummyConsensus;
@@ -9,7 +10,7 @@ use futures_timer::Delay;
 use gen_network::gen_network;
 use libp2p::multiaddr::Multiaddr;
 use logger::prelude::*;
-use miner::{miner_client::MinerClient, MinerActor};
+use miner::{MinerActor, MinerClientActor};
 use starcoin_genesis::Genesis;
 use starcoin_sync::SyncActor;
 use starcoin_sync_api::SyncMetadata;
@@ -20,8 +21,8 @@ use storage::storage::StorageInstance;
 use storage::Storage;
 use traits::ChainAsyncService;
 use txpool::TxPoolRef;
+use types::system_events::SystemEvents;
 
-#[ignore]
 #[test]
 fn test_state_sync() {
     ::logger::init_for_test();
@@ -67,7 +68,7 @@ fn test_state_sync() {
         );
         debug!("addr_1 : {:?}", addr_1);
 
-        let sync_metadata_actor_1 = SyncMetadata::new(node_config_1.clone());
+        let sync_metadata_actor_1 = SyncMetadata::new(node_config_1.clone(), bus_1.clone());
         // chain
         let first_chain = ChainActor::launch(
             node_config_1.clone(),
@@ -86,11 +87,19 @@ fn test_state_sync() {
             bus_1.clone(),
             first_p,
             first_chain.clone(),
+            txpool_1.clone(),
             network_1.clone(),
             storage_1.clone(),
             sync_metadata_actor_1.clone(),
         )
         .unwrap();
+        Delay::new(Duration::from_secs(1)).await;
+        let _ = bus_1
+            .clone()
+            .send(Broadcast {
+                msg: SystemEvents::SyncBegin(),
+            })
+            .await;
         let miner_account = WalletAccount::random();
         // miner
         let _miner_1 = MinerActor::<
@@ -108,10 +117,8 @@ fn test_state_sync() {
             None,
             miner_account,
         );
-        handle.spawn(MinerClient::<DummyConsensus>::run(
-            node_config_1.miner.stratum_server,
-        ));
-        Delay::new(Duration::from_secs(1 * 60)).await;
+        MinerClientActor::new(node_config_1.miner.clone()).start();
+        Delay::new(Duration::from_secs(20)).await;
         let block_1 = first_chain.clone().master_head_block().await.unwrap();
         let number = block_1.header().number();
         debug!("first chain :{:?}", number);
@@ -165,9 +172,9 @@ fn test_state_sync() {
         );
         debug!("addr_2 : {:?}", addr_2);
 
-        let sync_metadata_actor_2 = SyncMetadata::new(node_config_2.clone());
+        let sync_metadata_actor_2 = SyncMetadata::new(node_config_2.clone(), bus_2.clone());
         assert!(
-            sync_metadata_actor_2.is_state_sync().unwrap(),
+            sync_metadata_actor_2.is_state_sync(),
             "is_state_sync is false."
         );
 
@@ -186,19 +193,27 @@ fn test_state_sync() {
         let second_p = Arc::new(network_2.identify().clone().into());
         let _second_sync_actor = SyncActor::<DummyConsensus>::launch(
             node_config_2.clone(),
-            bus_2,
+            bus_2.clone(),
             Arc::clone(&second_p),
             second_chain.clone(),
+            txpool_2.clone(),
             network_2.clone(),
             storage_2.clone(),
             sync_metadata_actor_2.clone(),
         )
         .unwrap();
+        Delay::new(Duration::from_secs(1)).await;
+        let _ = bus_2
+            .clone()
+            .send(Broadcast {
+                msg: SystemEvents::SyncBegin(),
+            })
+            .await;
 
-        Delay::new(Duration::from_secs(2 * 60)).await;
+        Delay::new(Duration::from_secs(30)).await;
 
         assert!(
-            !sync_metadata_actor_2.is_state_sync().unwrap(),
+            !sync_metadata_actor_2.is_state_sync(),
             "is_state_sync is true."
         );
     };
