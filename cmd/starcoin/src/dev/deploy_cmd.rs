@@ -1,3 +1,6 @@
+// Copyright (c) The Starcoin Core Contributors
+// SPDX-License-Identifier: Apache-2.0
+
 use crate::cli_state::CliState;
 use crate::StarcoinOpt;
 use anyhow::{bail, Result};
@@ -16,12 +19,6 @@ use structopt::StructOpt;
 #[derive(Debug, StructOpt)]
 #[structopt(name = "deploy")]
 pub struct DeployOpt {
-    #[structopt(
-        short = "f",
-        name = "bytecode_file",
-        help = "module bytecode file path"
-    )]
-    bytecode_file: String,
     #[structopt(
         short = "g",
         name = "max-gas-amount",
@@ -52,6 +49,9 @@ pub struct DeployOpt {
         help = "blocking wait txn mined"
     )]
     blocking: bool,
+
+    #[structopt(name = "bytecode_file", help = "module bytecode file path")]
+    bytecode_file: String,
 }
 
 pub struct DeployCommand;
@@ -116,12 +116,7 @@ impl CommandAction for DeployCommand {
         println!("txn {:#x} submitted.", txn_hash);
 
         if opt.blocking {
-            let block = client.watch_txn(txn_hash, Some(expiration_time * 2))?;
-            println!(
-                "txn mined in block hight: {}, hash: {:#x}",
-                block.header().number(),
-                block.header().id()
-            );
+            ctx.state().watch_txn(txn_hash)?;
         }
 
         Ok(txn_hash)
