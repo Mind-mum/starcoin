@@ -22,49 +22,13 @@ const STAGED_TXN_SCRIPTS_DIR: Dir = include_dir!("staged/transaction_scripts");
 /// All of the Move transaction scripts that can be executed on the Libra blockchain
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub enum StdlibScript {
-    AddValidator,
-    AddCurrency,
-    AddCurrencyToAccount,
-    AllowChildAccounts,
-    ApplyForAssociationAddress,
-    ApplyForAssociationPrivilege,
-    ApplyForChildVaspCredential,
-    ApplyForParentCapability,
-    ApplyForRootVasp,
-    ApprovedPayment,
-    Burn,
-    CancelBurn,
+    AcceptCoin,
     CreateAccount,
-    CreateEmptyAccount,
     EmptyScript,
-    GrantAssociationAddress,
-    GrantAssociationPrivilege,
-    GrantChildAccount,
-    GrantParentAccount,
-    GrantVaspAccount,
     Mint,
-    MintLbr,
-    ModifyPublishingOption,
     PeerToPeer,
     PeerToPeerWithMetadata,
-    Preburn,
     PublishSharedEd2551PublicKey,
-    RecertifyChildAccount,
-    RegisterApprovedPayment,
-    RegisterPreburner,
-    RegisterValidator,
-    RemoveAssociationAddress,
-    RemoveAssociationPrivilege,
-    RemoveChildAccount,
-    RemoveParentAccount,
-    RemoveValidator,
-    RotateAuthenticationKey,
-    RotateConsensusPubkey,
-    RotateSharedEd2551PublicKey,
-    UnmintLbr,
-    UpdateVersion,
-    UpdateExchangeRate,
-    UpdateMintingAbility,
     // ...add new scripts here
 }
 
@@ -74,49 +38,13 @@ impl StdlibScript {
     pub fn all() -> Vec<Self> {
         use StdlibScript::*;
         vec![
-            AddValidator,
-            AddCurrency,
-            AddCurrencyToAccount,
-            AllowChildAccounts,
-            ApplyForAssociationAddress,
-            ApplyForAssociationPrivilege,
-            ApplyForChildVaspCredential,
-            ApplyForParentCapability,
-            ApplyForRootVasp,
-            ApprovedPayment,
-            Burn,
-            CancelBurn,
+            AcceptCoin,
             CreateAccount,
-            CreateEmptyAccount,
             EmptyScript,
-            GrantAssociationAddress,
-            GrantAssociationPrivilege,
-            GrantChildAccount,
-            GrantParentAccount,
-            GrantVaspAccount,
             Mint,
-            MintLbr,
-            ModifyPublishingOption,
             PeerToPeer,
             PeerToPeerWithMetadata,
-            Preburn,
             PublishSharedEd2551PublicKey,
-            RecertifyChildAccount,
-            RegisterApprovedPayment,
-            RegisterPreburner,
-            RegisterValidator,
-            RemoveAssociationAddress,
-            RemoveAssociationPrivilege,
-            RemoveChildAccount,
-            RemoveParentAccount,
-            RemoveValidator,
-            RotateAuthenticationKey,
-            RotateConsensusPubkey,
-            RotateSharedEd2551PublicKey,
-            UnmintLbr,
-            UpdateVersion,
-            UpdateExchangeRate,
-            UpdateMintingAbility,
             // ...add new scripts here
         ]
     }
@@ -163,7 +91,7 @@ impl StdlibScript {
 
 /// Bytes produced by compiling a Move source language script into Move bytecode
 #[derive(Clone)]
-pub struct CompiledBytes(Vec<u8>);
+pub struct CompiledBytes(pub(crate) Vec<u8>);
 
 impl CompiledBytes {
     /// Return the sha3-256 hash of the script bytes
@@ -172,7 +100,7 @@ impl CompiledBytes {
     }
 
     /// Return the sha3-256 hash of the script bytes
-    fn hash_bytes(bytes: &[u8]) -> HashValue {
+    pub(crate) fn hash_bytes(bytes: &[u8]) -> HashValue {
         HashValue::sha3_256_of(bytes)
     }
 
@@ -204,49 +132,13 @@ impl fmt::Display for StdlibScript {
             f,
             "{}",
             match self {
-                AddValidator => "add_validator",
-                AddCurrency => "add_currency",
-                AddCurrencyToAccount => "add_currency_to_account",
-                AllowChildAccounts => "allow_child_accounts",
-                ApplyForAssociationAddress => "apply_for_association_address",
-                ApplyForAssociationPrivilege => "apply_for_association_privilege",
-                ApplyForChildVaspCredential => "apply_for_child_vasp_credential",
-                ApplyForParentCapability => "apply_for_parent_capability",
-                ApplyForRootVasp => "apply_for_root_vasp",
-                ApprovedPayment => "approved_payment",
-                Burn => "burn",
-                CancelBurn => "cancel_burn",
+                AcceptCoin => "accept_coin",
                 CreateAccount => "create_account",
-                CreateEmptyAccount => "create_empty_account",
                 EmptyScript => "empty_script",
-                GrantAssociationAddress => "grant_association_address",
-                GrantAssociationPrivilege => "grant_association_privilege",
-                GrantChildAccount => "grant_child_account",
-                GrantParentAccount => "grant_parent_account",
-                GrantVaspAccount => "grant_vasp_account",
                 Mint => "mint",
-                MintLbr => "mint_lbr",
-                ModifyPublishingOption => "modify_publishing_option",
                 PeerToPeer => "peer_to_peer",
                 PeerToPeerWithMetadata => "peer_to_peer_with_metadata",
-                Preburn => "preburn",
                 PublishSharedEd2551PublicKey => "publish_shared_ed25519_public_key",
-                RecertifyChildAccount => "recertify_child_account",
-                RegisterApprovedPayment => "register_approved_payment",
-                RegisterPreburner => "register_preburner",
-                RegisterValidator => "register_validator",
-                RemoveAssociationAddress => "remove_association_address",
-                RemoveAssociationPrivilege => "remove_association_privilege",
-                RemoveChildAccount => "remove_child_account",
-                RemoveParentAccount => "remove_parent_account",
-                RemoveValidator => "remove_validator",
-                RotateAuthenticationKey => "rotate_authentication_key",
-                RotateConsensusPubkey => "rotate_consensus_pubkey",
-                RotateSharedEd2551PublicKey => "rotate_shared_ed25519_public_key",
-                UnmintLbr => "unmint_lbr",
-                UpdateVersion => "update_libra_version",
-                UpdateExchangeRate => "update_exchange_rate",
-                UpdateMintingAbility => "update_minting_ability",
             }
         )
     }
@@ -256,8 +148,6 @@ impl fmt::Display for StdlibScript {
 mod test {
     use super::*;
 
-    //TODO after scripts is stabilize, open this test.
-    #[ignore]
     #[test]
     fn test_file_correspondence() {
         // make sure that every file under transaction_scripts/ is represented in
