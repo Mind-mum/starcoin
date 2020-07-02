@@ -12,7 +12,9 @@ pub fn start_txpool() -> (TxPool, Arc<Storage>) {
     let node_config = NodeConfig::random_for_test();
 
     let genesis = Genesis::load(node_config.net()).unwrap();
-    let startup_info = genesis.execute(storage.clone()).unwrap();
+    let startup_info = genesis
+        .execute_genesis_block(node_config.net(), storage.clone())
+        .unwrap();
     let bus = BusActor::launch();
 
     let pool = TxPool::start(
