@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::cli_state::CliState;
+use crate::view::TransactionInfoView;
 use crate::StarcoinOpt;
 use anyhow::Result;
 use scmd::{CommandAction, ExecContext};
 use starcoin_crypto::HashValue;
-use starcoin_types::transaction::TransactionInfo;
 use structopt::StructOpt;
 
 #[derive(Debug, StructOpt)]
@@ -22,7 +22,7 @@ impl CommandAction for GetTransactionCommand {
     type State = CliState;
     type GlobalOpt = StarcoinOpt;
     type Opt = GetOpt;
-    type ReturnItem = Option<TransactionInfo>;
+    type ReturnItem = Option<TransactionInfoView>;
 
     fn run(
         &self,
@@ -32,6 +32,6 @@ impl CommandAction for GetTransactionCommand {
         let opt = ctx.opt();
         let transaction = client.chain_get_transaction_info(opt.hash)?;
 
-        Ok(transaction)
+        Ok(transaction.map(|t| t.into()))
     }
 }
