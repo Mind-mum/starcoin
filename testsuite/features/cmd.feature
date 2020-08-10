@@ -90,6 +90,8 @@ Feature: cmd integration test
     Then cmd: "dev get_coin"
     Then cmd: "account create -p transfer"
     Then cmd: "account transfer --blocking -v 10000 -r @$.address@ -k @$.public_key@"
+    Then cmd: "chain get_txn @$.txn_hash@"
+    Then cmd: "chain get_events @$.transaction_hash@"
     Then cmd: "account create -p compat"
     Then cmd: "account unlock -p compat @$.address@"
     Then cmd: "account show @$.result@"
