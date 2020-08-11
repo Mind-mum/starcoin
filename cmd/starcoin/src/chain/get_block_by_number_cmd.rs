@@ -12,7 +12,7 @@ use structopt::StructOpt;
 #[structopt(name = "get_block_by_number")]
 pub struct GetOpt {
     #[structopt(name = "number", long, short = "n", default_value = "0")]
-    number: usize,
+    number: u64,
 }
 
 pub struct GetBlockByNumberCommand;
@@ -29,7 +29,7 @@ impl CommandAction for GetBlockByNumberCommand {
     ) -> Result<Self::ReturnItem> {
         let client = ctx.state().client();
         let opt = ctx.opt();
-        let block = client.chain_get_block_by_number(opt.number as u64)?;
+        let block = client.chain_get_block_by_number(opt.number)?;
 
         Ok(block.into())
     }
