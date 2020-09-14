@@ -56,6 +56,7 @@ impl ServiceHandler<Self, CalAddRequest> for CalService {
     }
 }
 
+#[derive(Debug)]
 pub struct CalSubRequest {
     pub value: u64,
 }
