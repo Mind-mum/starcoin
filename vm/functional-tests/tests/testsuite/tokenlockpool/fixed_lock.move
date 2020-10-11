@@ -1,4 +1,4 @@
-// Test the token offer
+// Test the token lock
 //! account: alice, 100000 0x1::STC::STC
 //! account: bob, 0 0x1::STC::STC
 
@@ -21,11 +21,12 @@ script {
 script {
     use 0x1::Offer;
     use 0x1::STC::STC;
-    use 0x1::TokenLockPool::{Self, FixedTimeLockKey};
+    use 0x1::TokenLockPool::{FixedTimeLockKey};
+    use 0x1::Box;
 
     fun redeem_offer(account: &signer) {
         let key = Offer::redeem<FixedTimeLockKey<STC>>(account, {{alice}});
-        TokenLockPool::save_fixed_key(account, key);
+        Box::put(account,key);
     }
 }
 
@@ -39,11 +40,12 @@ script {
 script {
     use 0x1::Account;
     use 0x1::STC::STC;
-    use 0x1::TokenLockPool;
+    use 0x1::TokenLockPool::{Self, FixedTimeLockKey};
+    use 0x1::Box;
 
     fun unlock(account: &signer) {
-        let key = TokenLockPool::take_fixed_key<STC>(account);
-        let token = TokenLockPool::unlock_by_fixed(key);
+        let key = Box::take<FixedTimeLockKey<STC>>(account);
+        let token = TokenLockPool::unlock_with_fixed_key(key);
         Account::deposit(account, token);
     }
 }
@@ -62,11 +64,12 @@ script {
     use 0x1::Account;
     use 0x1::STC::STC;
     use 0x1::Token;
-    use 0x1::TokenLockPool;
+    use 0x1::TokenLockPool::{Self, FixedTimeLockKey};
+    use 0x1::Box;
 
     fun unlock(account: &signer) {
-        let key = TokenLockPool::take_fixed_key<STC>(account);
-        let token = TokenLockPool::unlock_by_fixed(key);
+        let key = Box::take<FixedTimeLockKey<STC>>(account);
+        let token = TokenLockPool::unlock_with_fixed_key(key);
         assert(Token::share(&token) == 10000, 1001);
         Account::deposit(account, token);
     }
