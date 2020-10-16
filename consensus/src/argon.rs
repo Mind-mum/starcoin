@@ -3,10 +3,11 @@
 
 use crate::consensus::Consensus;
 use crate::time::{RealTimeService, TimeService};
-use crate::{difficult_to_target, difficulty, set_header_nonce, target_to_difficulty};
+use crate::{
+    difficult_to_target, difficulty, generate_nonce, set_header_nonce, target_to_difficulty,
+};
 use anyhow::Result;
 use argon2::{self, Config};
-use rand::Rng;
 use starcoin_crypto::HashValue;
 use starcoin_traits::ChainReader;
 use starcoin_types::block::BlockHeader;
@@ -74,10 +75,4 @@ impl Consensus for ArgonConsensus {
     fn time(&self) -> &dyn TimeService {
         &self.time_service
     }
-}
-
-fn generate_nonce() -> u64 {
-    let mut rng = rand::thread_rng();
-    rng.gen::<u64>();
-    rng.gen_range(0, u64::max_value())
 }
