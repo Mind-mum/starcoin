@@ -11,7 +11,7 @@ use starcoin_vm_types::account_address::AccountAddress;
 use starcoin_vm_types::language_storage::{ModuleId, StructTag};
 use structopt::StructOpt;
 
-/// Get contract data command
+/// Get state data command
 ///  Some examples:
 ///  ``` shell
 ///  state get code 0x1::Account
@@ -23,12 +23,18 @@ pub enum GetOpt {
     Code {
         #[structopt(help = "module id like: 0x1::Account")]
         module_id: StrView<ModuleId>,
+        #[structopt(long, short = "n")]
+        /// Get state at a special block height.
+        block_number: Option<u64>,
     },
     Resource {
         #[structopt(help = "account address")]
         address: AccountAddress,
         #[structopt(help = "resource struct tag,", default_value = "0x1::Account::Account")]
         resource_type: StrView<StructTag>,
+        #[structopt(long, short = "n")]
+        /// Get state at a special block height.
+        block_number: Option<u64>,
     },
 }
 
@@ -63,19 +69,44 @@ impl CommandAction for GetCommand {
     ) -> Result<Self::ReturnItem> {
         let opt = ctx.opt();
         let result = match opt {
-            GetOpt::Code { module_id } => GetDataResult::Code(
-                ctx.state()
-                    .client()
-                    .state_get_code(module_id.0.clone(), true)?,
-            ),
+            GetOpt::Code {
+                module_id,
+                block_number,
+            } => {
+                let state_root = match block_number {
+                    Some(block_number) => ctx
+                        .state()
+                        .client()
+                        .chain_get_block_by_number(*block_number)?
+                        .map(|block_view| block_view.header.state_root),
+                    None => None,
+                };
+                GetDataResult::Code(ctx.state().client().state_get_code(
+                    module_id.0.clone(),
+                    true,
+                    state_root,
+                )?)
+            }
             GetOpt::Resource {
                 address,
                 resource_type,
-            } => GetDataResult::Resource(ctx.state().client().state_get_resource(
-                *address,
-                resource_type.0.clone(),
-                true,
-            )?),
+                block_number,
+            } => {
+                let state_root = match block_number {
+                    Some(block_number) => ctx
+                        .state()
+                        .client()
+                        .chain_get_block_by_number(*block_number)?
+                        .map(|block_view| block_view.header.state_root),
+                    None => None,
+                };
+                GetDataResult::Resource(ctx.state().client().state_get_resource(
+                    *address,
+                    resource_type.0.clone(),
+                    true,
+                    state_root,
+                )?)
+            }
         };
 
         Ok(result)
