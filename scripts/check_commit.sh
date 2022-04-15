@@ -19,4 +19,4 @@ cargo run -p starcoin-rpc-api -- -d ./rpc/generated_rpc_schema
 # test config file
 cargo test -p starcoin-config  test_example_config_compact
 # check changed files
-"${STARCOIN_DIR}"/scripts/changed-files.sh
+"${STARCOIN_DIR}"/scripts/changed_files.sh
